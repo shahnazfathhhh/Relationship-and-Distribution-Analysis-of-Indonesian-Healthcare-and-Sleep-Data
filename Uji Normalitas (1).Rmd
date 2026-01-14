@@ -1,0 +1,73 @@
+---
+title: "Uji Normalitas FP"
+author: "Evia Ayu Damarani - 164241049"
+date: "2025-11-23"
+output: word_document
+---
+```{r}
+setwd("C:/Users/viada/Documents/Kuliah/Smt 3/Statnon/Final Project")
+df_independen <- read_excel("Independen.xlsx")
+head(df_independen)
+```
+```{r}
+df_independen <- df_independen %>% filter(Provinsi != "Indonesia")
+tail(df_independen)
+```
+```{r}
+# Uji normalitas per kolom dengan Shapiro-Wilk
+shapiro.test(df_independen$`Tenaga Kesehatan - Dokter`)
+shapiro.test(df_independen$`Tenaga Kesehatan - Perawat`)
+shapiro.test(df_independen$`Tenaga Kesehatan - Bidan`)
+shapiro.test(df_independen$`Tenaga Kesehatan - Tenaga Kefarmasian`)
+shapiro.test(df_independen$`Tenaga Kesehatan - Tenaga Gizi`)
+```
+```{r}
+# Interpretasi Uji Normalitas
+interpretasi_normalitas <- function(p){
+  if (p < 0.05){
+    return("Data tidak terdistribusi normal")
+  } else {
+    return("Data terdistribusi normal")
+  }
+}
+
+kolom_numerik <- names(df_independen)[sapply(df_independen, is.numeric)]
+
+for (k in kolom_numerik){
+  hasil <- shapiro.test(df_independen[[k]])
+  cat(k,":", interpretasi_normalitas(hasil$p.value), "\n")
+}
+```
+
+```{r}
+df_dependen <- read_excel("Dependen.xlsx")
+head(df_dependen)
+```
+```{r}
+df_dependen <- df_dependen %>% filter(Provinsi != "Indonesia")
+tail(df_dependen)
+```
+```{r}
+# Uji normalitas per kolom dengan Shapiro-Wilk
+shapiro.test(df_dependen$DOKTER_2016)
+shapiro.test(df_dependen$DOKTER_2017)
+shapiro.test(df_dependen$DOKTER_2018)
+```
+```{r}
+# Interpretasi Uji Normalitas
+interpretasi_normalitas <- function(p){
+  if (p < 0.05){
+    return("Data tidak terdistribusi normal")
+  } else {
+    return("Data terdistribusi normal")
+  }
+}
+
+kolom_numerik <- names(df_dependen)[sapply(df_dependen, is.numeric)]
+
+for (k in kolom_numerik){
+  hasil <- shapiro.test(df_dependen[[k]])
+  cat(k,":", interpretasi_normalitas(hasil$p.value), "\n")
+}
+```
+

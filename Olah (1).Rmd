@@ -1,0 +1,137 @@
+---
+title: "Uji Independen FP"
+author: "Evia Ayu Damarani - 164241049"
+date: "2025-11-22"
+output: word_document
+---
+```{r}
+library(readxl)
+library(dplyr)
+```
+```{r}
+setwd("C:/Users/viada/Documents/Kuliah/Smt 3/Statnon/Final Project")
+df <- read_excel("Independen.xlsx")
+head(df)
+```
+```{r}
+df <- df %>% filter(Provinsi != "Indonesia")
+tail(df)
+```
+```{r}
+# Mapping Wilayah
+
+wilayah_barat <- c(
+  "Aceh","Sumatera Utara","Sumatera Barat","Riau","Jambi","Sumatera Selatan",
+  "Bengkulu","Lampung","Kepulauan Bangka Belitung","Kepulauan Riau",
+  "DKI Jakarta","Jawa Barat","Jawa Tengah","DI Yogyakarta","Jawa Timur",
+  "Banten",
+  "Kalimantan Barat","Kalimantan Tengah"
+)
+
+wilayah_tengah <- c(
+  "Bali",
+  "Nusa Tenggara Barat","Nusa Tenggara Timur",
+  "Kalimantan Selatan","Kalimantan Timur","Kalimantan Utara",
+  "Sulawesi Utara","Sulawesi Tengah","Sulawesi Selatan","Sulawesi Tenggara",
+  "Gorontalo","Sulawesi Barat"
+)
+
+wilayah_timur <- c(
+  "Maluku","Maluku Utara",
+  "Papua Barat","Papua"
+)
+
+tentukan_wilayah <- function(x){
+  if (x %in% wilayah_barat) return("Barat")
+  else if (x %in% wilayah_tengah) return("Tengah")
+  else if (x %in% wilayah_timur) return("Timur")
+  else return("Tidak diketahui")
+}
+
+df$Wilayah <- sapply(df$Provinsi, tentukan_wilayah)
+df$Wilayah <- as.factor(df$Wilayah)
+head(df)
+```
+```{r}
+# Menggabungkan semua data tenaga kesehatan
+df$Total_Tenaga_Kesehatan <- rowSums(df[, c(
+  "Tenaga Kesehatan - Dokter",
+  "Tenaga Kesehatan - Perawat",
+  "Tenaga Kesehatan - Bidan",
+  "Tenaga Kesehatan - Tenaga Kefarmasian",
+  "Tenaga Kesehatan - Tenaga Gizi"
+)], na.rm = TRUE)
+
+# Drop kolom asli tenaga kesehatan
+df <- df[, !names(df) %in% c(
+  "Tenaga Kesehatan - Dokter",
+  "Tenaga Kesehatan - Perawat",
+  "Tenaga Kesehatan - Bidan",
+  "Tenaga Kesehatan - Tenaga Kefarmasian",
+  "Tenaga Kesehatan - Tenaga Gizi"
+)]
+
+head(df)
+```
+
+```{r}
+# Uji Kruskal-Walis
+kolom_uji <- "Total_Tenaga_Kesehatan"
+
+barat  <- df %>% filter(Wilayah == "Barat")  %>% pull(kolom_uji)
+tengah <- df %>% filter(Wilayah == "Tengah") %>% pull(kolom_uji)
+timur  <- df %>% filter(Wilayah == "Timur")  %>% pull(kolom_uji)
+
+uji_kw <- kruskal.test(list(barat, tengah, timur))
+print(uji_kw)
+```
+```{r}
+# Interpretasi
+if (uji_kw$p.value < 0.05){
+  cat("Kesimpulan: Terdapat perbedaan signifikan antara minimal dua wilayah.\n")
+} else {
+  cat("Kesimpulan: Tidak terdapat perbedaan signifikan antarwilayah.\n")
+}
+```
+
+```{r}
+# Uji langjutan Perbandingan Ganda
+library(FSA)
+
+if (uji_kw$p.value < 0.05) {
+  
+  nilai <- df$`Total_Tenaga_Kesehatan`
+  grup  <- df$Wilayah
+
+  dunn <- dunnTest(
+    x = nilai,
+    g = grup,
+    method = "bonferroni"
+  )
+  
+  hasil <- dunn$res
+  print(hasil)
+}
+```
+```{r}
+interpretasi <- function(p){
+  if (p < 0.05){
+    return("Terdapat perbedaan signifikan")
+  } else {
+    return("Tidak terdapat perbedaan signifikan")
+  }
+}
+
+# Ambil p-adj tiap perbandingan
+p_bt <- hasil$P.adj[hasil$Comparison == "Barat - Tengah"]
+p_bi <- hasil$P.adj[hasil$Comparison == "Barat - Timur"]
+p_ti <- hasil$P.adj[hasil$Comparison == "Tengah - Timur"]
+
+cat("Barat vs Tengah :", interpretasi(p_bt), "\n")
+cat("Barat vs Timur  :", interpretasi(p_bi), "\n")
+cat("Tengah vs Timur :", interpretasi(p_ti), "\n")
+```
+```{r}
+library(openxlsx)
+write.xlsx(df, "new_independen.xlsx")
+```
